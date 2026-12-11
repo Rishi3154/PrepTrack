@@ -1,0 +1,18 @@
+[project]
+name = "preptrack"
+version = "1.0.0"
+description = "Interview prep tracker API: spaced-repetition review of coding problems, weak-spot analytics, Leadership Principles story bank and application pipeline."
+requires-python = ">=3.11"
+dependencies = ["Flask>=3.0"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "tests"]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]

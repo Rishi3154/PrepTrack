@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrepTrack</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e5e7eb; --accent:#2f5bea; --bad:#c2410c; --good:#15803d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:14px 24px; background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0; }
+  header h1 span { color:var(--accent); }
+  nav button { background:none; border:0; padding:8px 12px; font:inherit; color:var(--muted); cursor:pointer; border-radius:6px; }
+  nav button.active { color:var(--ink); background:var(--bg); font-weight:600; }
+  main { max-width:980px; margin:24px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px; }
+  .card h2 { font-size:16px; margin:0 0 12px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .stat b { display:block; font-size:26px; }
+  .stat span { color:var(--muted); font-size:13px; }
+  form.row { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; }
+  label { display:flex; flex-direction:column; font-size:12px; color:var(--muted); gap:3px; }
+  input, select, textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); }
+  textarea { width:100%; min-height:54px; }
+  button.primary { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button.ghost { background:none; border:1px solid var(--line); border-radius:6px; padding:5px 10px; font:inherit; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:middle; }
+  th { color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; background:var(--bg); border:1px solid var(--line); }
+  .easy { color:var(--good); } .medium { color:#b45309; } .hard { color:var(--bad); }
+  .bar { height:8px; background:var(--bg); border-radius:4px; overflow:hidden; min-width:80px; }
+  .bar i { display:block; height:100%; background:var(--bad); }
+  .muted { color:var(--muted); }
+  .empty { color:var(--muted); padding:8px 0; }
+  .grade button { margin-right:2px; width:30px; }
+  .lp { display:flex; flex-wrap:wrap; gap:6px; }
+  .lp .pill.missing { color:var(--bad); border-color:#fed7aa; background:#fff7ed; }
+  .lp .pill.ok { color:var(--good); border-color:#bbf7d0; background:#f0fdf4; }
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:8px 14px; border-radius:6px; display:none; }
+  #login { max-width:360px; margin:80px auto; }
+  #login form { display:flex; flex-direction:column; gap:10px; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Prep<span>Track</span></h1>
+  <nav id="nav" class="hidden">
+    <button data-tab="today" class="active">Today</button>
+    <button data-tab="problems">Problems</button>
+    <button data-tab="patterns">Weak spots</button>
+    <button data-tab="stories">LP stories</button>
+    <button data-tab="apps">Applications</button>
+    <button id="logout">Log out</button>
+  </nav>
+</header>
+
+<div id="login" class="card">
+  <h2>Sign in or create an account</h2>
+  <form id="loginForm">
+    <label>Email <input name="email" type="email" required></label>
+    <label>Password (8+ characters) <input name="password" type="password" minlength="8" required></label>
+    <button class="primary" name="action" value="login">Sign in</button>
+    <button class="ghost" name="action" value="register">Create account</button>
+  </form>
+</div>
+
+<main id="app" class="hidden">
+  <section data-panel="today">
+    <div class="stats" id="stats"></div>
+    <div class="card" style="margin-top:16px">
+      <h2>Due for review</h2>
+      <p class="muted" style="margin-top:-6px">Rate each re-solve 0 (blank) to 5 (instant). Leave "solved" unticked if you couldn't finish.</p>
+      <div id="due"></div>
+    </div>
+  </section>
+
+  <section data-panel="problems" class="hidden">
+    <div class="card">
+      <h2>Add a problem</h2>
+      <form class="row" id="problemForm">
+        <label>Title <input name="title" required placeholder="Coin Change"></label>
+        <label>Pattern <input name="pattern" required placeholder="dynamic programming" list="patternList"></label>
+        <datalist id="patternList"></datalist>
+        <label>Difficulty <select name="difficulty"><option>easy</option><option selected>medium</option><option>hard</option></select></label>
+        <label>Link <input name="url" type="url" placeholder="https://leetcode.com/..."></label>
+        <button class="primary">Add</button>
+      </form>
+    </div>
+    <div class="card"><h2>All problems</h2><div id="problems"></div></div>
+  </section>
+
+  <section data-panel="patterns" class="hidden">
+    <div class="card"><h2>Patterns, weakest first</h2><div id="patterns"></div></div>
+  </section>
+
+  <section data-panel="stories" class="hidden">
+    <div class="card"><h2>Leadership Principles coverage</h2><div class="lp" id="coverage"></div></div>
+    <div class="card">
+      <h2>Add a STAR story</h2>
+      <form id="storyForm">
+        <label>Title <input name="title" required></label>
+        <label>Situation <textarea name="situation" required></textarea></label>
+        <label>Task <textarea name="task" required></textarea></label>
+        <label>Action <textarea name="action" required></textarea></label>
+        <label>Result <textarea name="result" required></textarea></label>
+        <label>Principles (hold Ctrl/Cmd to pick several) <select name="principles" multiple size="6" required id="principleSelect"></select></label>
+        <p><button class="primary">Save story</button></p>
+      </form>
+    </div>
+    <div class="card"><h2>Your stories</h2><div id="stories"></div></div>
+  </section>
+
+  <section data-panel="apps" class="hidden">
+    <div class="stats" id="funnel"></div>
+    <div class="card" style="margin-top:16px">
+      <h2>Add an application</h2>
+      <form class="row" id="appForm">
+        <label>Company <input name="company" required></label>
+        <label>Role <input name="role" required value="SDE Intern"></label>
+        <label>Applied on <input name="applied_on" type="date"></label>
+        <button class="primary">Add</button>
+      </form>
+    </div>
+    <div class="card"><h2>Applications</h2><div id="apps"></div></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const STAGES = ["applied", "online_assessment", "interview", "offer", "rejected", "withdrawn"];
+let token = null;
+try { token = localStorage.getItem("preptrack_token"); } catch (e) {}
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 2600); }
+
+async function api(path, opts = {}) {
+  const res = await fetch("/api/v1" + path, {
+    method: opts.method || "GET",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (res.status === 401 && token) { setToken(null); throw new Error("Session expired, please sign in again"); }
+  const data = res.status === 204 ? null : await res.json();
+  if (!res.ok) throw new Error(data?.error?.message || res.statusText);
+  return data;
+}
+
+function setToken(t) {
+  token = t;
+  try { t ? localStorage.setItem("preptrack_token", t) : localStorage.removeItem("preptrack_token"); } catch (e) {}
+  $("#login").classList.toggle("hidden", !!t);
+  $("#app").classList.toggle("hidden", !t);
+  $("#nav").classList.toggle("hidden", !t);
+  if (t) show("today");
+}
+
+function show(tab) {
+  document.querySelectorAll("#nav [data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll("[data-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.panel !== tab));
+  ({ today: loadToday, problems: loadProblems, patterns: loadPatterns, stories: loadStories, apps: loadApps })[tab]().catch((e) => toast(e.message));
+}
+
+const stat = (value, label) => `<div class="stat"><b>${value}</b><span>${label}</span></div>`;
+
+async function loadToday() {
+  const [s, due] = await Promise.all([api("/analytics/summary"), api("/reviews/today")]);
+  $("#stats").innerHTML = stat(s.due_today, "due today") + stat(s.streak_days, "day streak") +
+    stat(s.attempts_last_7_days, "attempts, last 7 days") + stat(`${s.mastered}/${s.problems}`, "mastered (3+ reviews)");
+  $("#due").innerHTML = due.items.length ? `<table><tr><th>Problem</th><th>Pattern</th><th>Overdue</th><th>Minutes</th><th>Solved</th><th>Rate recall</th></tr>${
+    due.items.map((p) => `<tr data-id="${p.id}">
+      <td>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)} <span class="pill ${p.difficulty}">${p.difficulty}</span></td>
+      <td>${esc(p.pattern)}</td><td>${p.days_overdue ? p.days_overdue + "d" : "today"}</td>
+      <td><input type="number" min="0" max="600" value="20" style="width:64px" class="mins"></td>
+      <td><input type="checkbox" class="solved" checked></td>
+      <td class="grade">${[0,1,2,3,4,5].map((q) => `<button class="ghost" data-q="${q}">${q}</button>`).join("")}</td></tr>`).join("")}</table>`
+    : `<p class="empty">Nothing due. Add problems or come back tomorrow.</p>`;
+}
+
+$("#due").addEventListener("click", async (e) => {
+  const q = e.target.dataset.q; if (q === undefined) return;
+  const row = e.target.closest("tr");
+  try {
+    const r = await api(`/problems/${row.dataset.id}/attempts`, { method: "POST", body: {
+      quality: +q, minutes: +row.querySelector(".mins").value || 0, solved: row.querySelector(".solved").checked } });
+    toast(`Logged. Next review: ${r.problem.due_on}`); loadToday();
+  } catch (err) { toast(err.message); }
+});
+
+async function loadProblems() {
+  const [list, pats] = await Promise.all([api("/problems?limit=200"), api("/analytics/patterns")]);
+  $("#patternList").innerHTML = pats.items.map((p) => `<option value="${esc(p.pattern)}">`).join("");
+  $("#problems").innerHTML = list.items.length ? `<table><tr><th>Title</th><th>Pattern</th><th>Difficulty</th><th>Next review</th><th>Reviews</th><th></th></tr>${
+    list.items.map((p) => `<tr><td>${esc(p.title)}</td><td>${esc(p.pattern)}</td><td class="${p.difficulty}">${p.difficulty}</td>
+      <td>${p.due_on}</td><td>${p.repetitions}</td><td><button class="ghost" data-del="${p.id}">Delete</button></td></tr>`).join("")}</table>`
+    : `<p class="empty">No problems yet.</p>`;
+}
+
+$("#problems").addEventListener("click", async (e) => {
+  const id = e.target.dataset.del; if (!id) return;
+  try { await api(`/problems/${id}`, { method: "DELETE" }); loadProblems(); } catch (err) { toast(err.message); }
+});
+
+$("#problemForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target)); if (!body.url) delete body.url;
+  try { await api("/problems", { method: "POST", body }); e.target.reset(); toast("Added. It's due today."); loadProblems(); } catch (err) { toast(err.message); }
+});
+
+async function loadPatterns() {
+  const { items } = await api("/analytics/patterns");
+  $("#patterns").innerHTML = items.length ? `<table><tr><th>Pattern</th><th>Problems</th><th>Attempts</th><th>Solve rate</th><th>Avg recall</th><th>Avg minutes</th><th>Weakness</th></tr>${
+    items.map((p) => `<tr><td>${esc(p.pattern)}</td><td>${p.problems}</td><td>${p.attempts}</td>
+      <td>${p.solve_rate == null ? "–" : Math.round(p.solve_rate * 100) + "%"}</td><td>${p.avg_quality ?? "–"}</td><td>${p.avg_minutes ?? "–"}</td>
+      <td>${p.weakness == null ? '<span class="muted">no attempts</span>' : `<div class="bar"><i style="width:${Math.round(p.weakness * 100)}%"></i></div>`}</td></tr>`).join("")}</table>`
+    : `<p class="empty">Log some attempts to see your weak spots.</p>`;
+}
+
+async function loadStories() {
+  const [cov, stories] = await Promise.all([api("/stories/coverage"), api("/stories")]);
+  $("#coverage").innerHTML = `<p class="muted" style="width:100%;margin:0 0 6px">${cov.covered} of ${cov.total} principles have a story</p>` +
+    cov.items.map((i) => `<span class="pill ${i.stories ? "ok" : "missing"}">${esc(i.principle)}${i.stories ? " · " + i.stories : ""}</span>`).join("");
+  $("#principleSelect").innerHTML = cov.items.map((i) => `<option>${esc(i.principle)}</option>`).join("");
+  $("#stories").innerHTML = stories.items.length ? stories.items.map((s) => `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
+      <b>${esc(s.title)}</b> <span class="muted">${s.principles.map(esc).join(", ")}</span>
+      <div class="muted" style="font-size:13px"><b>S:</b> ${esc(s.situation)} <b>T:</b> ${esc(s.task)} <b>A:</b> ${esc(s.action)} <b>R:</b> ${esc(s.result)}</div></div>`).join("")
+    : `<p class="empty">No stories yet.</p>`;
+}
+
+$("#storyForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const body = Object.fromEntries([...fd].filter(([k]) => k !== "principles"));
+  body.principles = fd.getAll("principles");
+  try { await api("/stories", { method: "POST", body }); e.target.reset(); toast("Story saved"); loadStories(); } catch (err) { toast(err.message); }
+});
+
+async function loadApps() {
+  const [p, list] = await Promise.all([api("/applications/pipeline"), api("/applications?limit=200")]);
+  const pct = (v) => v == null ? "–" : Math.round(v * 100) + "%";
+  $("#funnel").innerHTML = stat(p.reached.applied, "applied") + stat(p.reached.online_assessment, "reached OA") +
+    stat(p.reached.interview, "reached interview") + stat(p.reached.offer, "offers") +
+    stat(pct(p.conversion.online_assessment_to_interview), "OA → interview");
+  $("#apps").innerHTML = list.items.length ? `<table><tr><th>Company</th><th>Role</th><th>Applied</th><th>Stage</th><th></th></tr>${
+    list.items.map((a) => `<tr data-id="${a.id}"><td>${esc(a.company)}</td><td>${esc(a.role)}</td><td>${a.applied_on}</td>
+      <td><select class="stage">${STAGES.map((s) => `<option ${s === a.stage ? "selected" : ""}>${s}</option>`).join("")}</select></td>
+      <td><button class="ghost" data-del="${a.id}">Delete</button></td></tr>`).join("")}</table>`
+    : `<p class="empty">No applications yet.</p>`;
+}
+
+$("#apps").addEventListener("change", async (e) => {
+  if (!e.target.classList.contains("stage")) return;
+  try { await api(`/applications/${e.target.closest("tr").dataset.id}`, { method: "PATCH", body: { stage: e.target.value } }); loadApps(); } catch (err) { toast(err.message); }
+});
+$("#apps").addEventListener("click", async (e) => {
+  const id = e.target.dataset.del; if (!id) return;
+  try { await api(`/applications/${id}`, { method: "DELETE" }); loadApps(); } catch (err) { toast(err.message); }
+});
+$("#appForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target)); if (!body.applied_on) delete body.applied_on;
+  try { await api("/applications", { method: "POST", body }); e.target.reset(); toast("Application added"); loadApps(); } catch (err) { toast(err.message); }
+});
+
+$("#loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const action = e.submitter?.value || "login";
+  const body = Object.fromEntries(new FormData(e.target));
+  try { const r = await api(`/auth/${action}`, { method: "POST", body }); setToken(r.token); } catch (err) { toast(err.message); }
+});
+$("#nav").addEventListener("click", (e) => { if (e.target.dataset.tab) show(e.target.dataset.tab); });
+$("#logout").addEventListener("click", async () => { try { await api("/auth/logout", { method: "POST" }); } catch (e) {} setToken(null); });
+
+setToken(token);
+</script>
+</body>
+</html>
