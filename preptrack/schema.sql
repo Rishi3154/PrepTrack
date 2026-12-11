@@ -54,10 +54,11 @@ CREATE TABLE IF NOT EXISTS stories (
     created_at TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE IF NOT EXISTS story_principles (
-    story_id  INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
-    principle TEXT    NOT NULL,
-    PRIMARY KEY (story_id, principle)
+-- Each story can answer questions from several behavioral themes (teamwork, conflict, failure...).
+CREATE TABLE IF NOT EXISTS story_themes (
+    story_id INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+    theme    TEXT    NOT NULL,
+    PRIMARY KEY (story_id, theme)
 );
 
 CREATE TABLE IF NOT EXISTS applications (

@@ -1,7 +1,7 @@
 [project]
 name = "preptrack"
 version = "1.0.0"
-description = "Interview prep tracker API: spaced-repetition review of coding problems, weak-spot analytics, Leadership Principles story bank and application pipeline."
+description = "Interview prep tracker API: spaced-repetition review of coding problems, weak-spot analytics, behavioral story bank and application pipeline."
 requires-python = ">=3.11"
 dependencies = ["Flask>=3.0"]
 

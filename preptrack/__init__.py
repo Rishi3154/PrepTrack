@@ -1,4 +1,4 @@
-"""PrepTrack: an interview-prep tracker API (spaced repetition, weak spots, LP stories, applications)."""
+"""PrepTrack: an interview-prep tracker API (spaced repetition, weak spots, behavioral stories, applications)."""
 
 import os
 from datetime import date

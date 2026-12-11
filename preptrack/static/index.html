@@ -52,7 +52,7 @@
     <button data-tab="today" class="active">Today</button>
     <button data-tab="problems">Problems</button>
     <button data-tab="patterns">Weak spots</button>
-    <button data-tab="stories">LP stories</button>
+    <button data-tab="stories">Behavioral</button>
     <button data-tab="apps">Applications</button>
     <button id="logout">Log out</button>
   </nav>
@@ -98,7 +98,13 @@
   </section>
 
   <section data-panel="stories" class="hidden">
-    <div class="card"><h2>Leadership Principles coverage</h2><div class="lp" id="coverage"></div></div>
+    <div class="card">
+      <h2>Practice a question</h2>
+      <p class="muted" style="margin-top:-6px">Picks a question from your least-prepared theme. Click a theme below to practice that one.</p>
+      <div id="practice"></div>
+      <p><button class="primary" id="nextQuestion">New question</button></p>
+    </div>
+    <div class="card"><h2>Theme coverage</h2><div class="lp" id="coverage"></div></div>
     <div class="card">
       <h2>Add a STAR story</h2>
       <form id="storyForm">
@@ -107,7 +113,7 @@
         <label>Task <textarea name="task" required></textarea></label>
         <label>Action <textarea name="action" required></textarea></label>
         <label>Result <textarea name="result" required></textarea></label>
-        <label>Principles (hold Ctrl/Cmd to pick several) <select name="principles" multiple size="6" required id="principleSelect"></select></label>
+        <label>Themes this story answers (hold Ctrl/Cmd to pick several) <select name="themes" multiple size="7" required id="themeSelect"></select></label>
         <p><button class="primary">Save story</button></p>
       </form>
     </div>
@@ -223,20 +229,30 @@ async function loadPatterns() {
 
 async function loadStories() {
   const [cov, stories] = await Promise.all([api("/stories/coverage"), api("/stories")]);
-  $("#coverage").innerHTML = `<p class="muted" style="width:100%;margin:0 0 6px">${cov.covered} of ${cov.total} principles have a story</p>` +
-    cov.items.map((i) => `<span class="pill ${i.stories ? "ok" : "missing"}">${esc(i.principle)}${i.stories ? " · " + i.stories : ""}</span>`).join("");
-  $("#principleSelect").innerHTML = cov.items.map((i) => `<option>${esc(i.principle)}</option>`).join("");
+  $("#coverage").innerHTML = `<p class="muted" style="width:100%;margin:0 0 6px">${cov.covered} of ${cov.total} themes have a story</p>` +
+    cov.items.map((i) => `<span class="pill ${i.stories ? "ok" : "missing"}" data-theme="${esc(i.theme)}" style="cursor:pointer">${esc(i.theme)}${i.stories ? " · " + i.stories : ""}</span>`).join("");
+  $("#themeSelect").innerHTML = cov.items.map((i) => `<option>${esc(i.theme)}</option>`).join("");
+  await loadPractice();
   $("#stories").innerHTML = stories.items.length ? stories.items.map((s) => `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
-      <b>${esc(s.title)}</b> <span class="muted">${s.principles.map(esc).join(", ")}</span>
+      <b>${esc(s.title)}</b> <span class="muted">${s.themes.map(esc).join(", ")}</span>
       <div class="muted" style="font-size:13px"><b>S:</b> ${esc(s.situation)} <b>T:</b> ${esc(s.task)} <b>A:</b> ${esc(s.action)} <b>R:</b> ${esc(s.result)}</div></div>`).join("")
     : `<p class="empty">No stories yet.</p>`;
 }
 
+async function loadPractice(theme) {
+  const p = await api("/stories/practice" + (theme ? "?theme=" + encodeURIComponent(theme) : ""));
+  $("#practice").innerHTML = `<p><span class="pill">${esc(p.theme)}</span></p><p style="font-size:17px;margin:6px 0 10px"><b>${esc(p.question)}</b></p>` +
+    (p.your_stories.length ? `<p class="muted">Your stories for this: ${p.your_stories.map((s) => esc(s.title)).join(", ")}</p>`
+      : `<p class="muted">You don't have a story for this theme yet. Write one below.</p>`);
+}
+$("#nextQuestion").addEventListener("click", () => loadPractice().catch((e) => toast(e.message)));
+$("#coverage").addEventListener("click", (e) => { const t = e.target.dataset.theme; if (t) loadPractice(t).catch((err) => toast(err.message)); });
+
 $("#storyForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const fd = new FormData(e.target);
-  const body = Object.fromEntries([...fd].filter(([k]) => k !== "principles"));
-  body.principles = fd.getAll("principles");
+  const body = Object.fromEntries([...fd].filter(([k]) => k !== "themes"));
+  body.themes = fd.getAll("themes");
   try { await api("/stories", { method: "POST", body }); e.target.reset(); toast("Story saved"); loadStories(); } catch (err) { toast(err.message); }
 });
 
