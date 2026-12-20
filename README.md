@@ -10,6 +10,8 @@ A backend service for technical interview prep. It answers three questions every
 
 It also tracks applications through a hiring funnel (applied → online assessment → interview → offer) with stage-to-stage conversion rates.
 
+**Live demo:** https://preptrack.fly.dev
+
 **Stack:** Python, Flask, SQLite, pytest, Docker, GitHub Actions. A small single-page web UI is served at `/`.
 
 ![PrepTrack screenshot](docs/screenshot.png)
@@ -39,7 +41,7 @@ It stops when idle and starts on the next request.
 
 ```bash
 fly launch --no-deploy --copy-config --name <your-app-name>   # first time only
-fly volumes create preptrack_data --size 1 --region lax        # first time only
+fly volumes create preptrack_data --size 1 --region sjc        # first time only
 fly deploy
 ```
 
