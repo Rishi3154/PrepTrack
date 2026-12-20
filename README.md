@@ -32,6 +32,20 @@ Run the tests:
 pytest --cov=preptrack
 ```
 
+## Deploy (Fly.io)
+
+`fly.toml` runs one small machine (shared-cpu-1x, 256 MB) with the SQLite database on a 1 GB volume.
+It stops when idle and starts on the next request.
+
+```bash
+fly launch --no-deploy --copy-config --name <your-app-name>   # first time only
+fly volumes create preptrack_data --size 1 --region lax        # first time only
+fly deploy
+```
+
+Keep it at one machine: SQLite on a volume can't be shared, so don't `fly scale count` above 1.
+`PREPTRACK_TRUSTED_PROXIES=1` makes the login rate limit use the visitor's IP instead of Fly's proxy.
+
 ## API
 
 All endpoints are under `/api/v1` and use JSON. Endpoints marked 🔒 need `Authorization: Bearer <token>`.
