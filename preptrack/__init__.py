@@ -4,6 +4,7 @@ import os
 from datetime import date
 
 from flask import Flask, jsonify, send_from_directory
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .db import init_db
 from .errors import register_error_handlers
@@ -19,10 +20,16 @@ def create_app(config: dict | None = None) -> Flask:
         TODAY=date.today,
         LOGIN_RATE_LIMIT=(10, 60.0),  # 10 attempts per IP per minute
         MAX_CONTENT_LENGTH=64 * 1024,
+        # Number of reverse proxies in front of the app (e.g. 1 on Fly.io). When set, the client IP
+        # comes from X-Forwarded-For, so the login rate limit is per visitor, not per proxy.
+        TRUSTED_PROXIES=int(os.environ.get("PREPTRACK_TRUSTED_PROXIES", "0")),
     )
     if config:
         app.config.update(config)
     app.json.sort_keys = False
+    if app.config["TRUSTED_PROXIES"]:
+        n = app.config["TRUSTED_PROXIES"]
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=n, x_proto=n, x_host=n)
 
     init_db(app)
     register_error_handlers(app)

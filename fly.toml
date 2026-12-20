@@ -1,0 +1,34 @@
+# Fly.io config. Deploy with: fly deploy   (see "Deploy" in README.md)
+app = "preptrack"
+primary_region = "lax"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PREPTRACK_DB = "/data/preptrack.db"
+  PREPTRACK_TRUSTED_PROXIES = "1"
+
+# SQLite lives on this volume, so data survives deploys and restarts.
+# Run exactly one machine: SQLite on a volume can't be shared between machines.
+[mounts]
+  source = "preptrack_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "3s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
