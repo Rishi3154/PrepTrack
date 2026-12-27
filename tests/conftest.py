@@ -18,11 +18,21 @@ def clock():
     return FakeClock(date(2027, 1, 1))
 
 
-@pytest.fixture
-def app(tmp_path, clock):
+try:
+    import libsql  # noqa: F401
+    BACKENDS = ["sqlite", "libsql"]
+except ImportError:  # pragma: no cover
+    BACKENDS = ["sqlite"]
+
+
+@pytest.fixture(params=BACKENDS)
+def app(request, tmp_path, clock):
+    # Every API test runs twice: against stdlib sqlite3 and against the libsql client used on Vercel.
+    db_file = str(tmp_path / "test.db")
     return create_app({
         "TESTING": True,
-        "DATABASE": str(tmp_path / "test.db"),
+        "DATABASE": db_file,
+        "TURSO_DATABASE_URL": db_file if request.param == "libsql" else None,
         "TODAY": lambda: clock.day,
         "LOGIN_RATE_LIMIT": (3, 60.0),
     })

@@ -17,6 +17,9 @@ def create_app(config: dict | None = None) -> Flask:
     app = Flask(__name__, static_folder="static", static_url_path="/static")
     app.config.update(
         DATABASE=os.environ.get("PREPTRACK_DB", "instance/preptrack.db"),
+        # Hosted libSQL database (Turso). When set, it is used instead of the local SQLite file.
+        TURSO_DATABASE_URL=os.environ.get("TURSO_DATABASE_URL"),
+        TURSO_AUTH_TOKEN=os.environ.get("TURSO_AUTH_TOKEN"),
         TODAY=date.today,
         LOGIN_RATE_LIMIT=(10, 60.0),  # 10 attempts per IP per minute
         MAX_CONTENT_LENGTH=64 * 1024,

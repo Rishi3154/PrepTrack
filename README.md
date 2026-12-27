@@ -12,7 +12,7 @@ It also tracks applications through a hiring funnel (applied → online assessme
 
 **Live demo:** https://preptrack.fly.dev
 
-**Stack:** Python, Flask, SQLite, pytest, Docker, GitHub Actions. A small single-page web UI is served at `/`.
+**Stack:** Python, Flask, SQLite / Turso (libSQL), pytest, Docker, GitHub Actions. A small single-page web UI is served at `/`.
 
 ![PrepTrack screenshot](docs/screenshot.png)
 
@@ -34,19 +34,27 @@ Run the tests:
 pytest --cov=preptrack
 ```
 
-## Deploy (Fly.io)
+## Deploy (Vercel + Turso)
 
-`fly.toml` runs one small machine (shared-cpu-1x, 256 MB) with the SQLite database on a 1 GB volume.
-It stops when idle and starts on the next request.
+Vercel runs the Flask app (`wsgi.py`) as a serverless function. Vercel has no persistent disk, so the
+data lives in a free [Turso](https://turso.tech) database, which is SQLite-compatible: the same
+schema and queries, reached over the network. Without `TURSO_DATABASE_URL` the app uses a local
+SQLite file, as before.
 
 ```bash
-fly launch --no-deploy --copy-config --name <your-app-name>   # first time only
-fly volumes create preptrack_data --size 1 --region sjc        # first time only
-fly deploy
+turso db create preptrack                              # first time only
+turso db show preptrack --url                          # -> TURSO_DATABASE_URL
+turso db tokens create preptrack                       # -> TURSO_AUTH_TOKEN
+vercel env add TURSO_DATABASE_URL production
+vercel env add TURSO_AUTH_TOKEN production
+vercel env add PREPTRACK_TRUSTED_PROXIES production    # value: 1
+vercel deploy --prod
 ```
 
-Keep it at one machine: SQLite on a volume can't be shared, so don't `fly scale count` above 1.
-`PREPTRACK_TRUSTED_PROXIES=1` makes the login rate limit use the visitor's IP instead of Fly's proxy.
+To move existing data from a SQLite file: `python scripts/copy_to_turso.py preptrack.db` with the
+two `TURSO_*` variables set. It keeps every id and refuses to write into a database that has users.
+
+`fly.toml` and the `Dockerfile` still work for hosts with a disk (Fly.io, Docker), using the SQLite file.
 
 ## API
 
