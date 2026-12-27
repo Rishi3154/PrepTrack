@@ -41,7 +41,9 @@ class _Row:
 class _LibsqlCursor:
     def __init__(self, cursor):
         self._cursor = cursor
-        self._names = tuple(d[0] for d in cursor.description or ())
+        # Hosted Turso can return some column names upper-cased (e.g. "ACTION", an SQL keyword).
+        # Every PrepTrack column is lower-case, so normalise to match sqlite3.
+        self._names = tuple(d[0].lower() for d in cursor.description or ())
         # libsql reads these from the connection, so a later statement would change them.
         # sqlite3 fixes them per cursor; capture them now to match.
         self.lastrowid = cursor.lastrowid

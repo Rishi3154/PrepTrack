@@ -10,7 +10,7 @@ A backend service for technical interview prep. It answers three questions every
 
 It also tracks applications through a hiring funnel (applied → online assessment → interview → offer) with stage-to-stage conversion rates.
 
-**Live demo:** https://preptrack.fly.dev
+**Live demo:** https://preptrack-pied.vercel.app
 
 **Stack:** Python, Flask, SQLite / Turso (libSQL), pytest, Docker, GitHub Actions. A small single-page web UI is served at `/`.
 
